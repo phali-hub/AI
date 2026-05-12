@@ -1,0 +1,62 @@
+
+Task 4 � Model Training Report
+==============================================
+
+MODEL         : Logistic Regression
+SOLVER        : lbfgs (multinomial)
+REGULARISATION: C = 1.0 (tuned in Task 5)
+CLASS WEIGHT  : balanced
+TRAIN SIZE    : 13,944 samples
+TEST SIZE     : 4,686 samples
+FEATURE DIM   : 5004 features
+TRAIN TIME    : 0.88s
+
+DATA LEAKAGE PREVENTION
+------------------------
+The TF-IDF vectorizer, MinMaxScaler, and LabelEncoder
+were ALL fitted exclusively on the training dataset.
+The test dataset was only transformed using the already-
+fitted objects. This ensures the model has no prior
+knowledge of the test distribution.
+
+PERFORMANCE ON TEST SET
+------------------------
+Accuracy         : 0.9629  (96.29%)
+Macro F1-score   : 0.9498
+Weighted F1-score: 0.9633
+
+Classification Report:
+                     precision    recall  f1-score   support
+
+         Depression       0.99      0.97      0.98      3095
+   Diabetes, Type 2       0.95      0.95      0.95       808
+High Blood Pressure       0.88      0.96      0.92       783
+
+           accuracy                           0.96      4686
+          macro avg       0.94      0.96      0.95      4686
+       weighted avg       0.96      0.96      0.96      4686
+
+
+Confusion Matrix:
+                             Predicted: Depression  Predicted: Diabetes, Type 2  Predicted: High Blood Pressure
+Actual: Depression                            2992                           29                              74
+Actual: Diabetes, Type 2                        13                          769                              26
+Actual: High Blood Pressure                     24                            8                             751
+
+INTERPRETATION
+---------------
+- Precision: Of all reviews predicted as condition X,
+  what fraction truly had condition X?
+- Recall   : Of all reviews that truly had condition X,
+  what fraction did the model correctly identify?
+- F1-score : Harmonic mean of precision and recall.
+  A high F1 means the model is both precise and complete.
+- The confusion matrix shows which conditions the model
+  confuses most. Off-diagonal values indicate errors.
+
+Saved files:
+  logistic_regression_model.pkl
+  tfidf_vectorizer.pkl
+  label_encoder.pkl
+  scaler.pkl
+  task4_training_report.txt

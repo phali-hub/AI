@@ -1,0 +1,99 @@
+
+Task 5 � Model Tuning Report
+==============================================
+
+MODEL         : Logistic Regression
+TUNING METHOD : GridSearchCV with 5-fold Stratified CV
+SCORING       : Macro F1 (equal weight per class)
+
+HYPERPARAMETERS TUNED
+----------------------
+Parameter               Values Tested
+----------------------  --------------------------------
+tfidf__max_features     3000, 5000
+tfidf__ngram_range      (1,1) unigrams, (1,2) uni+bigrams
+lr__C                   0.01, 0.1, 1.0, 10.0
+lr__max_iter            500, 1000
+
+Total combinations tried : 32
+Total CV fits            : 160
+
+WHY THESE PARAMETERS?
+----------------------
+C (Regularisation):
+  Controls the trade-off between fitting the training data
+  closely and keeping model weights small to generalise.
+  Low C = strong regularisation (simpler model).
+  High C = weak regularisation (may overfit).
+  Grid search finds the right balance for this dataset.
+
+max_features (Vocabulary size):
+  More features capture more vocabulary but increase
+  noise and training time. 3000 vs 5000 tests whether
+  the extra vocabulary actually helps classification.
+
+ngram_range (Phrase detection):
+  (1,1) uses only single words.
+  (1,2) also includes two-word phrases like "blood pressure"
+  or "side effect". Bigrams often improve medical text
+  classification because condition-specific phrases are
+  more discriminative than individual words.
+
+max_iter (Convergence):
+  If the solver has not converged at 500 iterations,
+  1000 iterations allows it to find a better solution.
+
+BEST PARAMETERS FOUND
+----------------------
+  lr__C                               : 10.0
+  lr__max_iter                        : 500
+  tfidf__max_features                 : 5000
+  tfidf__ngram_range                  : (1, 2)
+
+Best CV Macro F1 : 0.9518
+
+BASELINE vs TUNED PERFORMANCE (on test set)
+--------------------------------------------
+  Baseline Accuracy : 0.9629
+  Baseline Macro F1 : 0.9498
+
+  Tuned Accuracy    : 0.9757
+  Tuned Macro F1    : 0.9655
+  Tuned Weighted F1 : 0.9758
+
+CLASSIFICATION REPORT (Tuned Model)
+-------------------------------------
+                     precision    recall  f1-score   support
+
+         Depression       0.99      0.98      0.99      3095
+   Diabetes, Type 2       0.97      0.96      0.97       808
+High Blood Pressure       0.93      0.96      0.94       783
+
+           accuracy                           0.98      4686
+          macro avg       0.96      0.97      0.97      4686
+       weighted avg       0.98      0.98      0.98      4686
+
+
+CONFUSION MATRIX (Tuned Model)
+--------------------------------
+                             Predicted: Depression  Predicted: Diabetes, Type 2  Predicted: High Blood Pressure
+Actual: Depression                            3047                            9                              39
+Actual: Diabetes, Type 2                        13                          777                              18
+Actual: High Blood Pressure                     24                           11                             748
+
+INTERPRETATION
+---------------
+Diagonal values = correct predictions per condition.
+Off-diagonal    = misclassifications between conditions.
+
+A high value at row i, column j means the model
+frequently predicted condition j when the true
+condition was i. This helps identify which conditions
+are most easily confused by the model.
+
+Saved artefacts:
+  tuned_model.pkl
+  tfidf_vectorizer_tuned.pkl
+  scaler_tuned.pkl
+  label_encoder.pkl
+  task5_tuning_report.txt

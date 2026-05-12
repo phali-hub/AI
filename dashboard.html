@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedPredict — Drug Review Classifier</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:         #0b0e14;
+    --surface:    #13161f;
+    --surface2:   #1c2030;
+    --border:     rgba(255,255,255,0.07);
+    --border2:    rgba(255,255,255,0.13);
+    --text:       #e8eaf0;
+    --muted:      #6b7280;
+    --accent:     #7EB8F7;
+    --accent2:    #5A9FE8;
+    --danger:     #E87A7A;
+    --serif:      'DM Serif Display', Georgia, serif;
+    --sans:       'DM Sans', system-ui, sans-serif;
+    --radius:     16px;
+    --radius-sm:  10px;
+    --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+    font-weight: 300;
+    overflow-x: hidden;
+  }
+
+  /* Decorative Background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(126,184,247,0.015) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(126,184,247,0.015) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(120px);
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.15;
+  }
+  .orb-1 { width: 500px; height: 500px; background: #3a6fcf; top: -200px; left: -100px; }
+  .orb-2 { width: 400px; height: 400px; background: #1a4a8c; bottom: -100px; right: -100px; }
+
+  .page { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 48px 24px 80px; }
+
+  header { display: flex; align-items: center; justify-content: center; margin-bottom: 56px; }
+
+  .logo-mark { display: flex; align-items: center; gap: 14px; }
+  .logo-icon {
+    width: 44px; height: 44px;
+    background: linear-gradient(135deg, var(--accent2), #2a5fa8);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .logo-icon svg { width: 22px; height: 22px; fill: white; }
+  .logo-text { font-family: var(--serif); font-size: 24px; color: var(--text); }
+
+  .hero { text-align: center; margin-bottom: 48px; }
+  .hero h1 { font-family: var(--serif); font-size: clamp(32px, 5vw, 48px); line-height: 1.2; margin-bottom: 12px; }
+  .hero h1 em { font-style: italic; color: var(--accent); }
+  .hero p { color: var(--muted); font-size: 16px; }
+
+  .main-card {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 32px;
+    margin-bottom: 32px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+  }
+
+  .section-label {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  .review-input {
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    padding: 16px;
+    width: 100%;
+    outline: none;
+    transition: var(--transition);
+  }
+  .review-input:focus { border-color: var(--accent2); box-shadow: 0 0 0 3px rgba(90,159,232,0.1); }
+  .review-input:disabled { opacity: 0.3; cursor: not-allowed; background: #080a0f; }
+
+  select.review-input { cursor: pointer; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='white' viewBox='0 0 24 24'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 40px; }
+
+  #symptomInputGroup { transition: var(--transition); }
+
+  .actions-row {
+    display: grid;
+    grid-template-columns: 1fr 120px;
+    gap: 12px;
+    margin-top: 32px;
+  }
+
+  .predict-btn {
+    padding: 18px;
+    background: linear-gradient(135deg, var(--accent2) 0%, #2a5fa8 100%);
+    border: none;
+    border-radius: var(--radius-sm);
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+  }
+  .predict-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(90,159,232,0.2); }
+
+  .clear-btn {
+    padding: 18px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    cursor: pointer;
+    transition: var(--transition);
+  }
+  .clear-btn:hover { background: #262c42; }
+
+  .spinner {
+    width: 18px; height: 18px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: none;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  #results { display: none; animation: fadeUp 0.5s both; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+
+  .result-card { background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius); margin-bottom: 24px; }
+  .result-header { padding: 32px; display: flex; justify-content: space-between; align-items: center; }
+  .condition-name { font-family: var(--serif); font-size: 36px; color: var(--text); line-height: 1.1; }
+  .confidence-num { font-family: var(--serif); font-size: 58px; color: var(--accent); line-height: 1; }
+
+  .bars-section { padding: 0 32px 32px; }
+  .bar-row { display: grid; grid-template-columns: 160px 1fr 50px; align-items: center; gap: 14px; margin-bottom: 14px; }
+  .bar-track { height: 6px; background: var(--border2); border-radius: 3px; overflow: hidden; }
+  .bar-fill { height: 100%; width: 0; transition: width 1s cubic-bezier(0.16, 1, 0.3, 1); }
+  .bar-fill.dep { background: #6b7dd4; }
+  .bar-fill.hbp { background: #5cc98b; }
+  .bar-fill.diab { background: #e8c97a; }
+
+  .drugs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  .drug-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 24px; transition: var(--transition); }
+  .drug-card:hover { border-color: var(--accent); transform: translateY(-3px); }
+
+  footer { text-align: center; margin-top: 80px; padding-bottom: 40px; font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+
+<div class="page">
+  <header>
+    <div class="logo-mark">
+      <div class="logo-icon"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2v-5h2v5zm0-7h-2V7h2v2z"/></svg></div>
+      <div class="logo-text">MedPredict</div>
+    </div>
+  </header>
+
+  <div class="hero">
+    <h1>Smart Drug <em>Recommendations</em></h1>
+    <p>Analyze patient symptoms or browse historical data for medication insights.</p>
+  </div>
+
+  <div class="main-card">
+    <div class="section-label">Analysis Mode</div>
+    <select id="conditionSelect" class="review-input" onchange="toggleInputMode()">
+      <option value="AI">📝 Enter Symptoms (AI Classification)</option>
+      <option value="Depression">💊 Manual Selection: Depression</option>
+      <option value="High Blood Pressure">💊 Manual Selection: High Blood Pressure</option>
+      <option value="Diabetes, Type 2">💊 Manual Selection: Diabetes, Type 2</option>
+    </select>
+
+    <div id="symptomInputGroup" style="margin-top: 32px;">
+      <div class="section-label">Patient Review / Symptoms</div>
+      <textarea id="reviewText" class="review-input" style="min-height: 180px;" placeholder="e.g., I've been feeling low energy and having trouble sleeping..." oninput="updateCharCount()"></textarea>
+      <div style="text-align: right; font-size: 12px; color: var(--muted); margin-top: 8px;"><span id="charCount">0</span> characters</div>
+    </div>
+
+    <div class="actions-row">
+      <button class="predict-btn" id="predictBtn" onclick="runPrediction()">
+        <div style="display: flex; align-items: center; justify-content: center; gap: 10px;">
+          <div class="spinner" id="spinner"></div>
+          <span id="btnText">Get Recommendations</span>
+        </div>
+      </button>
+      <button class="clear-btn" onclick="clearAll()">Clear</button>
+    </div>
+  </div>
+
+  <div id="results">
+    <div class="result-card" id="aiStatsCard">
+      <div class="result-header">
+        <div>
+          <div style="font-size:12px;text-transform:uppercase;color:var(--muted);">Classification</div>
+          <div class="condition-name" id="conditionName">—</div>
+        </div>
+        <div style="text-align:right">
+          <div class="confidence-num" id="confidenceNum">—</div>
+          <div style="font-size:12px;color:var(--muted);">Model Confidence</div>
+        </div>
+      </div>
+      <div class="bars-section">
+        <div class="section-label">Probability Distribution</div>
+        <div id="barsContainer"></div>
+      </div>
+    </div>
+
+    <div id="drugsSection">
+      <div class="section-label">Top Recommended Drugs</div>
+      <div class="drugs-grid" id="drugsGrid"></div>
+    </div>
+  </div>
+
+  <footer>Limkokwing University — BIAI Group Project</footer>
+</div>
+
+<script>
+  function updateCharCount() {
+    document.getElementById('charCount').textContent = document.getElementById('reviewText').value.length;
+  }
+
+  // Handle disabling symptoms when a specific condition is chosen
+  function toggleInputMode() {
+    const mode = document.getElementById('conditionSelect').value;
+    const inputGroup = document.getElementById('symptomInputGroup');
+    const textArea = document.getElementById('reviewText');
+    
+    if (mode === "AI") {
+      inputGroup.style.opacity = "1";
+      textArea.disabled = false;
+    } else {
+      inputGroup.style.opacity = "0.3";
+      textArea.disabled = true;
+      textArea.value = ""; 
+      updateCharCount();
+    }
+  }
+
+  async function runPrediction() {
+    const mode = document.getElementById('conditionSelect').value;
+    const review = document.getElementById('reviewText').value.trim();
+    
+    if (mode === "AI" && !review) {
+      alert("Please enter symptoms for AI analysis.");
+      return;
+    }
+
+    document.getElementById('spinner').style.display = 'block';
+    document.getElementById('btnText').textContent = 'Processing...';
+    document.getElementById('results').style.display = 'none';
+
+    try {
+      const payload = mode === "AI" 
+        ? { review: review, rating: 5, usefulCount: 0 } 
+        : { manual_condition: mode };
+
+      const resp = await fetch('/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await resp.json();
+      const statsCard = document.getElementById('aiStatsCard');
+      
+      // If Mode is AI, show accuracy details. If Manual, hide them.
+      if (mode === "AI") {
+        statsCard.style.display = 'block';
+        document.getElementById('conditionName').textContent = data.condition;
+        document.getElementById('confidenceNum').textContent = data.confidence + '%';
+        
+        const container = document.getElementById('barsContainer');
+        container.innerHTML = '';
+        Object.entries(data.confidences).forEach(([cond, pct]) => {
+          const cls = cond.toLowerCase().includes('depress') ? 'dep' : cond.toLowerCase().includes('blood') ? 'hbp' : 'diab';
+          container.innerHTML += `
+            <div class="bar-row">
+              <div style="font-size:13px;color:var(--muted);text-align:right">${cond}</div>
+              <div class="bar-track"><div class="bar-fill ${cls}" style="width:${pct}%"></div></div>
+              <div style="font-size:13px;color:var(--text)">${pct}%</div>
+            </div>`;
+        });
+      } else {
+        statsCard.style.display = 'none';
+      }
+
+      // Populate Drug Recommendations
+      const grid = document.getElementById('drugsGrid');
+      grid.innerHTML = '';
+      data.recommendations.forEach(drug => {
+        grid.innerHTML += `
+          <div class="drug-card">
+            <div style="font-weight:600; font-size:18px; margin-bottom:8px;">${drug.drug}</div>
+            <div style="font-size:13px; color:var(--muted);">
+                Avg Rating: <span style="color:var(--gold)">★</span> ${drug.avg_rating} 
+                <span style="margin: 0 8px;">|</span> 
+                ${drug.review_count} Patients
+            </div>
+          </div>`;
+      });
+
+      document.getElementById('results').style.display = 'block';
+    } catch (err) {
+      console.error(err);
+      alert("Error connecting to the server. Ensure dashboard.py is running.");
+    } finally {
+      document.getElementById('spinner').style.display = 'none';
+      document.getElementById('btnText').textContent = 'Get Recommendations';
+    }
+  }
+
+  function clearAll() {
+    document.getElementById('reviewText').value = '';
+    document.getElementById('conditionSelect').value = 'AI';
+    document.getElementById('results').style.display = 'none';
+    toggleInputMode();
+    updateCharCount();
+  }
+</script>
+</body>
+</html>
